@@ -50,7 +50,8 @@ function render_Email(email_id) {
     emailView.innerHTML = `
       <h3>${email.subject}</h3>
       <p><strong>From:</strong> ${email.sender}</p>
-      <p><strong>To:</strong> ${email.recipients.join(', ')}</p>
+      <p><strong>Too:</strong> ${email.recipients.join(', ')}</p>
+      <p><strong>Subject:</strong> ${email.subject}</p>
       <p><strong>Timestamp:</strong> ${email.timestamp}</p>
       <hr>
       <p>${email.body}</p>
@@ -83,28 +84,50 @@ function load_mailbox(mailbox) {
 
   document.querySelector('#emails-view').innerHTML = `<h3>${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}</h3>`;
 
-  fetch ('/emails/' + mailbox, { method: 'GET' })
+  fetch('/emails/' + mailbox)
   .then(response => response.json())
   .then(emails => {
     emails.forEach(email => {
+      const archiveButton = document.createElement('button');
       const emailElement = document.createElement('div');
       emailElement.className = 'email-item';
-      
-      emailElement.innerHTML = `
-        <a href="#" style="color: black" id="email-${email.id}">
-          <strong>${email.sender}</strong> <==|==> ${email.subject} <==|==> 
-          <span class="date">${email.timestamp}</span>
-        </a>
-      `;
-      emailElement.addEventListener('click', () => {
-        render_Email(email.id); 
-      });
-
       emailElement.style.backgroundColor = email.read ? 'gray' : 'white';
       emailElement.style.padding = '10px';
       emailElement.style.marginBottom = '10px';
-      emailElement.addEventListener('click', () => view_email(email.id));
+      emailElement.style.cursor = 'pointer';
+
+      emailElement.addEventListener('click', () => render_Email(email.id));
+
+      const content = document.createElement('div');
+      content.innerHTML = `
+        <strong>${email.sender}</strong> <==|==> ${email.subject} <==|==> 
+        <span class="date">${email.timestamp}</span>
+      `;
+
+      if (mailbox === 'inbox' || mailbox === 'archive') {
+        
+        archiveButton.textContent = email.archived ? 'Unarchive' : 'Archive';
+        archiveButton.className = 'btn btn-sm btn-outline-dark';
+        archiveButton.style.marginLeft = '10px';
+
+        archiveButton.addEventListener('click', (event) => {
+          event.stopPropagation();
+          fetch(`/emails/${email.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ archived: !email.archived })
+          })
+          .then(function() { 
+            load_mailbox('inbox');
+          });
+        });
+      }
+      
+
+      emailElement.appendChild(content);
+      if (mailbox === 'inbox' || mailbox === 'archive') emailElement.appendChild(archiveButton);
+
       document.querySelector('#emails-view').appendChild(emailElement);
     });
   });
 }
+
