@@ -34,37 +34,45 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   };
-  document.querySelector
 });
 
 function render_Email(email_id) {
-  fetch('/emails/' + email_id, { method: 'GET' })
-  .then(response => response.json())
-  .then(email => {
-    document.querySelector('#emails-view').style.display = 'none';
-    document.querySelector('#compose-view').style.display = 'none';
-    
-    const emailView = document.querySelector('#email-view');
-    emailView.style.display = 'block';
-    
-    emailView.innerHTML = `
-      <h3>${email.subject}</h3>
-      <p><strong>From:</strong> ${email.sender}</p>
-      <p><strong>Too:</strong> ${email.recipients.join(', ')}</p>
-      <p><strong>Subject:</strong> ${email.subject}</p>
-      <p><strong>Timestamp:</strong> ${email.timestamp}</p>
-      <hr>
-      <p>${email.body}</p>
-    `;
-    
-    if (!email.read) {
-      fetch('/emails/' + email_id, {
-        method: 'PUT',
-        body: JSON.stringify({ read: true })
-      });
-    }
-  });
+  fetch(`/emails/${email_id}`)
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(email => {
 
+      document.querySelector('#emails-view').style.display = 'none';
+      document.querySelector('#compose-view').style.display = 'none';
+      const emailView = document.querySelector('#email-view');
+      emailView.style.display = 'block';
+
+      emailView.innerHTML = `
+        <h3>${email.subject}</h3>
+        <p><strong>From:</strong> ${email.sender}</p>
+        <p><strong>To:</strong> ${email.recipients.join(', ')}</p>
+        <p><strong>Timestamp:</strong> ${email.timestamp}</p>
+        <hr>
+        <pre id="email-body" style="white-space:pre-wrap; margin:0;"></pre>
+        <hr>
+        <button class="btn btn-sm btn-outline-primary" id="reply-btn" type="button">Reply</button>
+      `;
+
+      emailView.querySelector('#email-body').textContent = email.body;
+
+      emailView.querySelector('#reply-btn').onclick = () => {
+        compose_email();
+        document.querySelector('#compose-recipients').value = email.sender;
+        document.querySelector('#compose-subject').value =
+          email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`;
+        document.querySelector('#compose-body').value =
+          `On ${email.timestamp}, ${email.sender} wrote:\n${email.body}\n\n`;
+      };
+
+      if (!email.read) {
+        fetch(`/emails/${email_id}`, { method: 'PUT', body: JSON.stringify({ read: true }) });
+      }
+    })
+    .catch(err => console.error('render_Email failed:', err));
 }
 
 function compose_email() {
