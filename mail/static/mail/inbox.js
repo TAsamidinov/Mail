@@ -6,7 +6,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   load_mailbox('inbox');
 
-
   document.querySelector('#compose-form').onsubmit = function(event) {
     event.preventDefault();
  
@@ -34,7 +33,49 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   };
+
+  document.querySelectorAll('button').forEach(button => {
+    button.onclick = function() {
+      const section = this.id;
+      history.pushState({section: section}, '', `${section}`);
+      showSection(section);
+    }
+  });
 });
+window.onscroll = () => {
+  if (window.innerHeight + window.scrollY >= document.body.offsetHeight) {
+    document.querySelector('body').style.backgroundColor = 'black';
+  }
+  else {
+    document.querySelector('body').style.backgroundColor = 'white';
+  }
+}
+window.onpopstate = function(event) {
+  if (!event.state) load_mailbox('inbox');
+
+  const { section, pagee } = event.state;
+  console.log("Popstate:", section, pagee);
+
+  if (pagee) {
+    render_Email(pagee);
+    return;
+  }
+  else if (section) {
+    showSection(section);
+  }
+  else {
+    
+  }
+};
+function showSection(section) {
+  if (section === 'inbox' || section === 'sent' || section === 'archived') {
+    load_mailbox(section === 'archived' ? 'archive' : section);
+  }
+  else if (section === 'compose') {
+    compose_email();
+  }
+}
+
 
 function render_Email(email_id) {
   fetch(`/emails/${email_id}`)
@@ -61,11 +102,32 @@ function render_Email(email_id) {
 
       emailView.querySelector('#reply-btn').onclick = () => {
         compose_email();
+      
         document.querySelector('#compose-recipients').value = email.sender;
         document.querySelector('#compose-subject').value =
           email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`;
-        document.querySelector('#compose-body').value =
-          `On ${email.timestamp}, ${email.sender} wrote:\n${email.body}\n\n`;
+      
+        const quoted = (email.body || '')
+          .split('\n')
+          .map(line => `> ${line}`)
+          .join('\n');
+      
+        const marker = '[Your reply above this line]';
+        const divider = '-------------------------';
+      
+        const template =
+          `${marker}\n` +                 
+          `${divider}\n` +
+          `On ${email.timestamp}, ${email.sender} wrote:\n` +
+          `${quoted}\n`;
+      
+        const textarea = document.querySelector('#compose-body');
+        textarea.value = template;
+      
+        textarea.focus();
+        textarea.setSelectionRange(0, 0);
+      
+        attachComposeSubmitHandler();
       };
 
       if (!email.read) {
@@ -90,7 +152,17 @@ function load_mailbox(mailbox) {
   document.querySelector('#compose-view').style.display = 'none';
   document.querySelector('#email-view').style.display = 'none';
 
-  document.querySelector('#emails-view').innerHTML = `<h3>${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}</h3>`;
+  document.querySelector('#emails-view').innerHTML = `
+    <h3 style="
+      font-size: 1.6em;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 15px;
+      padding-bottom: 5px;
+    ">
+      ${mailbox.charAt(0).toUpperCase() + mailbox.slice(1)}
+    </h3>
+  `;
 
   fetch('/emails/' + mailbox)
   .then(response => response.json())
@@ -99,17 +171,32 @@ function load_mailbox(mailbox) {
       const archiveButton = document.createElement('button');
       const emailElement = document.createElement('div');
       emailElement.className = 'email-item';
-      emailElement.style.backgroundColor = email.read ? 'gray' : 'white';
-      emailElement.style.padding = '10px';
+      emailElement.style.backgroundColor = email.read ? '#f2f2f2' : '#ffffff';
+      emailElement.style.padding = '12px 15px';
       emailElement.style.marginBottom = '10px';
+      emailElement.style.borderRadius = '8px';
       emailElement.style.cursor = 'pointer';
+      emailElement.style.display = 'flex';
+      emailElement.style.justifyContent = 'space-between';
+      emailElement.style.alignItems = 'center';
+      emailElement.style.boxShadow = '0 1px 3px rgba(0,0,0,0.3)';
 
-      emailElement.addEventListener('click', () => render_Email(email.id));
 
+      emailElement.addEventListener('click', () => {
+        const pagee = email.id;
+        window.location.hash = `email-${pagee}`;
+
+        render_Email(email.id);
+      });
+      
       const content = document.createElement('div');
+      content.className = 'content-item';
       content.innerHTML = `
-        <strong>${email.sender}</strong> <==|==> ${email.subject} <==|==> 
-        <span class="date">${email.timestamp}</span>
+        <div>
+          <strong>${email.sender}</strong>
+          <span> ${email.subject}</span>
+        </div>
+        <span class="date" >${email.timestamp}</span>
       `;
 
       if (mailbox === 'inbox' || mailbox === 'archive') {
@@ -120,12 +207,16 @@ function load_mailbox(mailbox) {
 
         archiveButton.addEventListener('click', (event) => {
           event.stopPropagation();
+
           fetch(`/emails/${email.id}`, {
             method: 'PUT',
             body: JSON.stringify({ archived: !email.archived })
           })
-          .then(function() { 
-            load_mailbox('inbox');
+          .then(() => {
+            emailElement.classList.add('archiving'); 
+            emailElement.addEventListener('animationend', () => {
+              emailElement.remove();
+            }, { once: true });
           });
         });
       }
@@ -138,4 +229,16 @@ function load_mailbox(mailbox) {
     });
   });
 }
+window.addEventListener('hashchange', () => { // CHANGED
+  const match = window.location.hash.match(/^#email-(\d+)/);
+  if (match) {
+    render_Email(Number(match[1]));
+    document.querySelector('#emails-view').style.display = 'none';
+    document.querySelector('#compose-view').style.display = 'none';
+    document.querySelector('#email-view').style.display = 'block';
+  }
+});
+
+
+
 
