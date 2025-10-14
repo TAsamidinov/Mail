@@ -207,6 +207,7 @@ function load_mailbox(mailbox) {
 
         archiveButton.addEventListener('click', (event) => {
           event.stopPropagation();
+          const element = event.target;
 
           fetch(`/emails/${email.id}`, {
             method: 'PUT',

@@ -8,13 +8,21 @@ textarea {
   }
   
   /* simple fade/slide out */
-  @keyframes archive {
+@keyframes archive {
     to {
-      opacity: 0;
-      transform: translateY(-6px);
-      height: 0;
-      margin-bottom: 0;
-      padding-top: 0;
-      padding-bottom: 0;
+        opacity: 0;
+        transform: translateY(-6px);
+        height: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
     }
-  }
+}
+.incorrect {
+    color: red;
+    text-align: center;
+}
+#problem {
+    font-size: 50px;
+    text-align: center;
+}

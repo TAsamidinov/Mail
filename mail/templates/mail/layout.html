@@ -4,13 +4,87 @@
 <html lang="en">
     <head>
         <title>{% block title %}Mail{% endblock %}</title>
-        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+
         <link rel="stylesheet" href="{% static 'mail/styles.css' %}">
+        <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css" integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+        
+        <script src="https://unpkg.com/react@17/umd/react.production.min.js"></script>
+        <script src="https://unpkg.com/react-dom@17/umd/react-dom.production.min.js"></script>
+        <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+        <script type="text/babel">
+            function Email(props) {
+                return (
+                    <h1>Hello, {props.name}!</h1>
+                );
+            }
+            
+            function App() {
+                const [state, setState] = React.useState({
+                    num1: 1,
+                    num2: 3,
+                    response: "",
+                    score: 0,
+                    incorrect: false
+                });
+                function inputKeyPress(event) {
+                    if (event.key === 'Enter') {
+                        event.preventDefault(); 
+
+                        if (parseInt(state.response) === state.num1 + state.num2) {
+                            setState({
+                                ...state,
+                                num1: Math.floor(Math.random() * 10),
+                                num2: Math.floor(Math.random() * 10),
+                                score: state.score + 1,
+                                response: "",
+                                incorrect: false
+                            });
+                        } 
+                        else {
+                            setState({
+                                ...state,
+                                num1: Math.floor(Math.random() * 10),
+                                num2: Math.floor(Math.random() * 10),
+                                score: state.score - 1,
+                                response: "",
+                                incorrect: true
+                            });
+                        }
+                    }
+                }
+                function updateResponse(event) {
+                    setState({
+                        ...state,
+                        response: event.target.value
+                    });
+                }
+                return (
+                    <div>
+                        <Email name="{{ request.user.email }}" />
+
+                        <div className={state.incorrect ? "incorrect" : ""} id="problem">{state.num1} + {state.num2}</div>
+                        <input 
+                            onKeyPress={inputKeyPress} 
+                            onChange={updateResponse} 
+                            value={state.response}
+                            placeholder="Your answer"
+                            autoFocus={true}
+                        />
+                        <div id="problem">Your score is {state.score}</div>
+                    </div>
+                ); 
+            }
+
+            ReactDOM.render(<App />, document.querySelector("#userEmail"));
+        </script>
+
         {% block script %}
         {% endblock %}
     </head>
     <body>
         <div class="container">
+            
             {% block body %}
             {% endblock %}
         </div>
