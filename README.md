@@ -27,6 +27,13 @@ The project focuses on **User Interface design**, **Single-Page Application** be
 
 ---
 
+## License
+
+This project is part of the CS50 Web Programming with Python and JavaScript course.
+For educational use only.
+
+---
+
 ## Installation and Setup
 
 1. **Clone the repository**
